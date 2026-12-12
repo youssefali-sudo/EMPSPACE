@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "./src/lib/supabase";
 import { AuthGate } from "./src/components/AuthGate";
+import { ChatScreen } from "./src/components/ChatScreen";
 import { SafeAreaView, View, Text, TextInput, ScrollView, Pressable, StyleSheet, StatusBar } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -16,7 +17,6 @@ const chats = [
 function Brand(){return <View style={s.brand}><View style={s.brandMark}><Text style={s.brandE}>E</Text><View style={s.orbit}/></View><View><Text style={s.brandName}>EMP <Text style={{color:C.cyan}}>SPACE</Text></Text><Text style={s.brandSub}>YOUR DIGITAL UNIVERSE</Text></View></View>}
 function Avatar({initial,color,size=52}:{initial:string;color:string;size?:number}){return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:color,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#FFFFFF22"}}><Text style={{color:"#fff",fontSize:size*.38,fontWeight:"800"}}>{initial}</Text></View>}
 function Header({tab,onMenu}:{tab:Tab;onMenu:()=>void}){return <View style={s.header}><Pressable onPress={onMenu} style={s.iconBtn}><Ionicons name="menu" size={25} color={C.text}/></Pressable><View style={{flex:1,alignItems:"center"}}><Text style={s.headerTitle}>{tab==="EMP AI"?"EMP AI":tab==="Feed"?"الرئيسية":tab==="Channels"?"القنوات":tab==="Collectibles"?"المقتنيات":"المحادثات"}</Text><View style={s.secure}><View style={s.dot}/><Text style={s.secureText}>EMP SPACE</Text></View></View><Pressable style={s.iconBtn}><Ionicons name="search" size={22} color={C.text}/></Pressable></View>}
-function ChatScreen(){return <ScrollView contentContainerStyle={s.content}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:22}}><View style={s.story}><View style={[s.storyRing,{borderColor:C.cyan}]}><Avatar initial="+" color={C.panel2} size={48}/></View><Text style={s.storyName}>قصتك</Text></View>{chats.map((c,i)=><View style={s.story} key={c.handle}><View style={[s.storyRing,{borderColor:i%2?C.purple:C.blue}]}><Avatar initial={c.initial} color={c.color} size={48}/></View><Text style={s.storyName}>{c.name.split(" ")[0]}</Text></View>)}</ScrollView><View style={s.sectionRow}><Text style={s.sectionTitle}>كل المحادثات</Text><Text style={s.muted}>الأحدث أولاً</Text></View>{chats.map(c=><Pressable key={c.handle} style={s.chatRow}><Avatar initial={c.initial} color={c.color}/><View style={s.chatInfo}><View style={s.chatTop}><Text style={s.chatName}>{c.name}</Text><Text style={s.time}>{c.time}</Text></View><View style={s.chatBottom}><Text numberOfLines={1} style={s.lastMessage}>{c.message}</Text>{!!c.unread&&<View style={s.unread}><Text style={s.unreadText}>{c.unread}</Text></View>}</View></View></Pressable>)}</ScrollView>}
 function FeedScreen(){
   const [posts,setPosts]=useState<Array<{id:string;body:string;created_at:string;author_id:string;author_name:string;username:string}>>([]);
   const [draft,setDraft]=useState("");
