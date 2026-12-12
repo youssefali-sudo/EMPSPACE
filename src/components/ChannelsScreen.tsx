@@ -10,6 +10,13 @@ export function ChannelsScreen(){
  const [items,setItems]=useState<Channel[]>([]);const [joined,setJoined]=useState<string[]>([]);const [myId,setMyId]=useState("");const [selected,setSelected]=useState<Channel|null>(null);const [entries,setEntries]=useState<Entry[]>([]);const [draft,setDraft]=useState("");const [title,setTitle]=useState("");const [handle,setHandle]=useState("");const [description,setDescription]=useState("");const [creating,setCreating]=useState(false);const [showCreate,setShowCreate]=useState(false);const [loading,setLoading]=useState(true);
  const load=useCallback(async()=>{if(!supabase){setLoading(false);return;}const {data:{user}}=await supabase.auth.getUser();if(!user)return;setMyId(user.id);const [{data:channels},{data:members}]=await Promise.all([supabase.from("channels").select("id,owner_id,title,username,description,is_public").order("created_at",{ascending:false}),supabase.from("channel_members").select("channel_id").eq("user_id",user.id)]);setItems(channels||[]);setJoined((members||[]).map(x=>x.channel_id));setLoading(false);},[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  if(!supabase||!selected)return;
+  const live=supabase.channel("emp-space-channel-"+selected.id)
+   .on("postgres_changes",{event:"*",schema:"public",table:"channel_posts",filter:"channel_id=eq."+selected.id},()=>{void loadEntries(selected);})
+   .subscribe();
+  return ()=>{void supabase?.removeChannel(live);};
+ },[selected?.id]);
  const loadEntries=async(channel:Channel)=>{if(!supabase)return;const {data,error}=await supabase.from("channel_posts").select("id,body,author_id,created_at").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(100);if(error){Alert.alert("تعذر تحميل القناة",error.message);return;}const ids=[...new Set((data||[]).map(x=>x.author_id))];const {data:profiles}=ids.length?await supabase.from("profiles").select("id,display_name").in("id",ids):{data:[]};const map=new Map((profiles||[]).map(x=>[x.id,x.display_name]));setEntries((data||[]).map(x=>({...x,author_name:map.get(x.author_id)||"EMP user"})));};
  const open=(channel:Channel)=>{setSelected(channel);void loadEntries(channel);};
  const join=async(channel:Channel)=>{if(!supabase)return;const has=joined.includes(channel.id);const result=has?await supabase.from("channel_members").delete().eq("channel_id",channel.id).eq("user_id",myId):await supabase.from("channel_members").insert({channel_id:channel.id,user_id:myId,role:"subscriber"});if(result.error){Alert.alert("تعذر تحديث الاشتراك",result.error.message);return;}setJoined(v=>has?v.filter(x=>x!==channel.id):[...v,channel.id]);};
