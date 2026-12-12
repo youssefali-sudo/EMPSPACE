@@ -4,7 +4,7 @@ import { AuthGate } from "./src/components/AuthGate";
 import { SafeAreaView, View, Text, TextInput, ScrollView, Pressable, StyleSheet, StatusBar } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-type Tab = "Chats" | "Feed" | "Channels" | "EMP AI";
+type Tab = "Chats" | "Feed" | "Channels" | "EMP AI" | "Collectibles";
 const C = { bg:"#080D1B", panel:"#111A2D", panel2:"#17233A", line:"#24324C", text:"#F4F7FF", muted:"#91A0BA", blue:"#3987FF", cyan:"#19D4E8", purple:"#8B5CF6", green:"#35D39A" };
 
 const chats = [
@@ -15,7 +15,7 @@ const chats = [
 ];
 function Brand(){return <View style={s.brand}><View style={s.brandMark}><Text style={s.brandE}>E</Text><View style={s.orbit}/></View><View><Text style={s.brandName}>EMP <Text style={{color:C.cyan}}>SPACE</Text></Text><Text style={s.brandSub}>YOUR DIGITAL UNIVERSE</Text></View></View>}
 function Avatar({initial,color,size=52}:{initial:string;color:string;size?:number}){return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:color,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#FFFFFF22"}}><Text style={{color:"#fff",fontSize:size*.38,fontWeight:"800"}}>{initial}</Text></View>}
-function Header({tab,onMenu}:{tab:Tab;onMenu:()=>void}){return <View style={s.header}><Pressable onPress={onMenu} style={s.iconBtn}><Ionicons name="menu" size={25} color={C.text}/></Pressable><View style={{flex:1,alignItems:"center"}}><Text style={s.headerTitle}>{tab==="EMP AI"?"EMP AI":tab==="Feed"?"الرئيسية":tab==="Channels"?"القنوات":"المحادثات"}</Text><View style={s.secure}><View style={s.dot}/><Text style={s.secureText}>EMP SPACE</Text></View></View><Pressable style={s.iconBtn}><Ionicons name="search" size={22} color={C.text}/></Pressable></View>}
+function Header({tab,onMenu}:{tab:Tab;onMenu:()=>void}){return <View style={s.header}><Pressable onPress={onMenu} style={s.iconBtn}><Ionicons name="menu" size={25} color={C.text}/></Pressable><View style={{flex:1,alignItems:"center"}}><Text style={s.headerTitle}>{tab==="EMP AI"?"EMP AI":tab==="Feed"?"الرئيسية":tab==="Channels"?"القنوات":tab==="Collectibles"?"المقتنيات":"المحادثات"}</Text><View style={s.secure}><View style={s.dot}/><Text style={s.secureText}>EMP SPACE</Text></View></View><Pressable style={s.iconBtn}><Ionicons name="search" size={22} color={C.text}/></Pressable></View>}
 function ChatScreen(){return <ScrollView contentContainerStyle={s.content}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:22}}><View style={s.story}><View style={[s.storyRing,{borderColor:C.cyan}]}><Avatar initial="+" color={C.panel2} size={48}/></View><Text style={s.storyName}>قصتك</Text></View>{chats.map((c,i)=><View style={s.story} key={c.handle}><View style={[s.storyRing,{borderColor:i%2?C.purple:C.blue}]}><Avatar initial={c.initial} color={c.color} size={48}/></View><Text style={s.storyName}>{c.name.split(" ")[0]}</Text></View>)}</ScrollView><View style={s.sectionRow}><Text style={s.sectionTitle}>كل المحادثات</Text><Text style={s.muted}>الأحدث أولاً</Text></View>{chats.map(c=><Pressable key={c.handle} style={s.chatRow}><Avatar initial={c.initial} color={c.color}/><View style={s.chatInfo}><View style={s.chatTop}><Text style={s.chatName}>{c.name}</Text><Text style={s.time}>{c.time}</Text></View><View style={s.chatBottom}><Text numberOfLines={1} style={s.lastMessage}>{c.message}</Text>{!!c.unread&&<View style={s.unread}><Text style={s.unreadText}>{c.unread}</Text></View>}</View></View></Pressable>)}</ScrollView>}
 function FeedScreen(){
   const [posts,setPosts]=useState<Array<{id:string;body:string;created_at:string;author_id:string;author_name:string;username:string}>>([]);
@@ -23,16 +23,24 @@ function FeedScreen(){
   const [loading,setLoading]=useState(true);
   const [sending,setSending]=useState(false);
   const [myUserId,setMyUserId]=useState<string|null>(null);
+  const [stickers,setStickers]=useState<Array<{id:string;title:string;icon_name:string;accent:string;glow:string}>>([]);
+  const [reactionRows,setReactionRows]=useState<Array<{post_id:string;user_id:string;reaction_id:string}>>([]);
   const loadPosts=async()=>{
     if(!supabase){setLoading(false);return;}
     const {data:{user}}=await supabase.auth.getUser();
     if(user)setMyUserId(user.id);
-    const {data,error}=await supabase.from("posts").select("id,body,created_at,author_id").order("created_at",{ascending:false}).limit(50);
-    if(error){setLoading(false);return;}
-    const ids=[...new Set((data||[]).map(p=>p.author_id))];
+    const [postResult,stickerResult,reactionResult]=await Promise.all([
+      supabase.from("posts").select("id,body,created_at,author_id").order("created_at",{ascending:false}).limit(50),
+      supabase.from("sticker_reactions").select("id,title,icon_name,accent,glow").order("sort_order"),
+      supabase.from("post_sticker_reactions").select("post_id,user_id,reaction_id")
+    ]);
+    if(postResult.error){setLoading(false);return;}
+    const ids=[...new Set((postResult.data||[]).map(p=>p.author_id))];
     const {data:profiles}=ids.length?await supabase.from("profiles").select("id,display_name,username").in("id",ids):{data:[]};
     const byId=new Map((profiles||[]).map(p=>[p.id,p]));
-    setPosts((data||[]).map(p=>({id:p.id,body:p.body,created_at:p.created_at,author_id:p.author_id,author_name:byId.get(p.author_id)?.display_name||"EMP Space user",username:byId.get(p.author_id)?.username||"user"})));
+    setPosts((postResult.data||[]).map(p=>({id:p.id,body:p.body,created_at:p.created_at,author_id:p.author_id,author_name:byId.get(p.author_id)?.display_name||"EMP Space user",username:byId.get(p.author_id)?.username||"user"})));
+    setStickers(stickerResult.data||[]);
+    setReactionRows(reactionResult.data||[]);
     setLoading(false);
   };
   useEffect(()=>{void loadPosts();},[]);
@@ -47,6 +55,17 @@ function FeedScreen(){
     if(error)return;
     setDraft("");
     await loadPosts();
+  };
+  const toggleSticker=async(postId:string,reactionId:string)=>{
+    if(!supabase||!myUserId)return;
+    const existing=reactionRows.find(r=>r.post_id===postId&&r.user_id===myUserId&&r.reaction_id===reactionId);
+    if(existing){
+      const {error}=await supabase.from("post_sticker_reactions").delete().eq("post_id",postId).eq("user_id",myUserId).eq("reaction_id",reactionId);
+      if(!error)setReactionRows(rows=>rows.filter(r=>!(r.post_id===postId&&r.user_id===myUserId&&r.reaction_id===reactionId)));
+    }else{
+      const {error}=await supabase.from("post_sticker_reactions").insert({post_id:postId,user_id:myUserId,reaction_id:reactionId});
+      if(!error)setReactionRows(rows=>[...rows,{post_id:postId,user_id:myUserId,reaction_id:reactionId}]);
+    }
   };
   return <ScrollView contentContainerStyle={s.content}>
     <View style={s.composer}>
@@ -66,6 +85,19 @@ function FeedScreen(){
         {post.author_id===myUserId&&<Text style={{color:C.cyan,fontSize:10}}>أنت</Text>}
       </View>
       <Text style={s.postText}>{post.body}</Text>
+      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:15}}>
+        {stickers.map(sticker=>{
+          const count=reactionRows.filter(r=>r.post_id===post.id&&r.reaction_id===sticker.id).length;
+          const active=reactionRows.some(r=>r.post_id===post.id&&r.user_id===myUserId&&r.reaction_id===sticker.id);
+          return <Pressable key={sticker.id} onPress={()=>void toggleSticker(post.id,sticker.id)} style={{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:9,paddingVertical:7,borderRadius:18,borderWidth:1,borderColor:active?sticker.accent:"#334155",backgroundColor:active?sticker.glow+"33":"#0B1324"}}>
+            <View style={{width:24,height:24,borderRadius:12,alignItems:"center",justifyContent:"center",backgroundColor:sticker.accent+"22",shadowColor:sticker.glow,shadowOpacity:.8,shadowRadius:7,elevation:4}}>
+              <Ionicons name={sticker.icon_name as any} size={15} color={sticker.accent}/>
+            </View>
+            <Text style={{color:active?sticker.accent:C.muted,fontSize:10,fontWeight:"800"}}>{sticker.title}</Text>
+            <Text style={{color:C.text,fontSize:10,fontWeight:"900"}}>{count}</Text>
+          </Pressable>;
+        })}
+      </View>
     </View>)}
   </ScrollView>;
 }
