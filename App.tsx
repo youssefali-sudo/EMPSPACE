@@ -17,7 +17,58 @@ function Brand(){return <View style={s.brand}><View style={s.brandMark}><Text st
 function Avatar({initial,color,size=52}:{initial:string;color:string;size?:number}){return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:color,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#FFFFFF22"}}><Text style={{color:"#fff",fontSize:size*.38,fontWeight:"800"}}>{initial}</Text></View>}
 function Header({tab,onMenu}:{tab:Tab;onMenu:()=>void}){return <View style={s.header}><Pressable onPress={onMenu} style={s.iconBtn}><Ionicons name="menu" size={25} color={C.text}/></Pressable><View style={{flex:1,alignItems:"center"}}><Text style={s.headerTitle}>{tab==="EMP AI"?"EMP AI":tab==="Feed"?"الرئيسية":tab==="Channels"?"القنوات":"المحادثات"}</Text><View style={s.secure}><View style={s.dot}/><Text style={s.secureText}>EMP SPACE</Text></View></View><Pressable style={s.iconBtn}><Ionicons name="search" size={22} color={C.text}/></Pressable></View>}
 function ChatScreen(){return <ScrollView contentContainerStyle={s.content}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginBottom:22}}><View style={s.story}><View style={[s.storyRing,{borderColor:C.cyan}]}><Avatar initial="+" color={C.panel2} size={48}/></View><Text style={s.storyName}>قصتك</Text></View>{chats.map((c,i)=><View style={s.story} key={c.handle}><View style={[s.storyRing,{borderColor:i%2?C.purple:C.blue}]}><Avatar initial={c.initial} color={c.color} size={48}/></View><Text style={s.storyName}>{c.name.split(" ")[0]}</Text></View>)}</ScrollView><View style={s.sectionRow}><Text style={s.sectionTitle}>كل المحادثات</Text><Text style={s.muted}>الأحدث أولاً</Text></View>{chats.map(c=><Pressable key={c.handle} style={s.chatRow}><Avatar initial={c.initial} color={c.color}/><View style={s.chatInfo}><View style={s.chatTop}><Text style={s.chatName}>{c.name}</Text><Text style={s.time}>{c.time}</Text></View><View style={s.chatBottom}><Text numberOfLines={1} style={s.lastMessage}>{c.message}</Text>{!!c.unread&&<View style={s.unread}><Text style={s.unreadText}>{c.unread}</Text></View>}</View></View></Pressable>)}</ScrollView>}
-function FeedScreen(){return <ScrollView contentContainerStyle={s.content}><View style={s.composer}><Avatar initial="Y" color={C.blue} size={42}/><Text style={s.composerHint}>إيه اللي حابب تشاركه؟</Text><Ionicons name="image-outline" color={C.cyan} size={22}/></View><View style={s.post}><View style={s.postHead}><Avatar initial="E" color={C.purple} size={42}/><View style={{flex:1}}><Text style={s.chatName}>EMP Community <Text style={{color:C.cyan}}>✓</Text></Text><Text style={s.muted}>@empcommunity · منذ ١٠ دقائق</Text></View><Ionicons name="ellipsis-horizontal" color={C.muted} size={20}/></View><Text style={s.postText}>أهلاً بيكم في EMP Space 🚀{ "\n\n"}مساحتكم الجديدة للتواصل، مشاركة الأفكار، وبناء مجتمع يجمعنا. البداية هنا… والقادم أكبر!</Text><View style={s.actions}><Text style={s.action}>♡ 128</Text><Text style={s.action}>▢ 24</Text><Text style={s.action}>↻ 12</Text><Text style={s.action}>🍎</Text></View></View><View style={s.post}><View style={s.postHead}><Avatar initial="Y" color="#168AAD" size={42}/><View style={{flex:1}}><Text style={s.chatName}>Youssef</Text><Text style={s.muted}>@youssef · منذ ساعة</Text></View></View><Text style={s.postText}>كل فكرة كبيرة بتبدأ بخطوة صغيرة. خلينا نبني حاجة مختلفة مع بعض. ✨</Text><View style={s.actions}><Text style={s.action}>♡ 56</Text><Text style={s.action}>▢ 8</Text><Text style={s.action}>↻ 3</Text><Text style={s.action}>🍎</Text></View></View></ScrollView>}
+function FeedScreen(){
+  const [posts,setPosts]=useState<Array<{id:string;body:string;created_at:string;author_id:string;author_name:string;username:string}>>([]);
+  const [draft,setDraft]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [sending,setSending]=useState(false);
+  const [myUserId,setMyUserId]=useState<string|null>(null);
+  const loadPosts=async()=>{
+    if(!supabase){setLoading(false);return;}
+    const {data:{user}}=await supabase.auth.getUser();
+    if(user)setMyUserId(user.id);
+    const {data,error}=await supabase.from("posts").select("id,body,created_at,author_id").order("created_at",{ascending:false}).limit(50);
+    if(error){setLoading(false);return;}
+    const ids=[...new Set((data||[]).map(p=>p.author_id))];
+    const {data:profiles}=ids.length?await supabase.from("profiles").select("id,display_name,username").in("id",ids):{data:[]};
+    const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+    setPosts((data||[]).map(p=>({id:p.id,body:p.body,created_at:p.created_at,author_id:p.author_id,author_name:byId.get(p.author_id)?.display_name||"EMP Space user",username:byId.get(p.author_id)?.username||"user"})));
+    setLoading(false);
+  };
+  useEffect(()=>{void loadPosts();},[]);
+  const publish=async()=>{
+    const body=draft.trim();
+    if(!body||!supabase||sending)return;
+    setSending(true);
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user){setSending(false);return;}
+    const {error}=await supabase.from("posts").insert({author_id:user.id,body});
+    setSending(false);
+    if(error)return;
+    setDraft("");
+    await loadPosts();
+  };
+  return <ScrollView contentContainerStyle={s.content}>
+    <View style={s.composer}>
+      <Avatar initial="Y" color={C.blue} size={42}/>
+      <TextInput value={draft} onChangeText={setDraft} placeholder="إيه اللي حابب تشاركه؟" placeholderTextColor={C.muted} style={{flex:1,color:C.text,minHeight:42}} multiline/>
+      <Pressable onPress={publish} disabled={!draft.trim()||sending} style={{backgroundColor:C.blue,paddingHorizontal:13,paddingVertical:9,borderRadius:18,opacity:(!draft.trim()||sending)?0.5:1}}>
+        <Text style={{color:"#fff",fontSize:11,fontWeight:"800"}}>{sending?"...":"نشر"}</Text>
+      </Pressable>
+    </View>
+    {loading?<Text style={[s.muted,{textAlign:"center",padding:24}]}>جارٍ تحميل المنشورات...</Text>:posts.length===0?<Text style={[s.muted,{textAlign:"center",padding:24}]}>لسه مفيش منشورات. ابدأ أول منشور في EMP Space.</Text>:posts.map(post=><View style={s.post} key={post.id}>
+      <View style={s.postHead}>
+        <Avatar initial={(post.author_name||"E").slice(0,1)} color={post.author_id===myUserId?C.blue:C.purple} size={42}/>
+        <View style={{flex:1}}>
+          <Text style={s.chatName}>{post.author_name}</Text>
+          <Text style={s.muted}>@{post.username} · {new Date(post.created_at).toLocaleString()}</Text>
+        </View>
+        {post.author_id===myUserId&&<Text style={{color:C.cyan,fontSize:10}}>أنت</Text>}
+      </View>
+      <Text style={s.postText}>{post.body}</Text>
+    </View>)}
+  </ScrollView>;
+}
 function ChannelsScreen(){return <ScrollView contentContainerStyle={s.content}><Text style={s.sectionTitle}>اكتشف القنوات</Text><Text style={[s.muted,{marginTop:6,marginBottom:18}]}>تابع المجتمعات والمحتوى اللي يهمك</Text>{[{n:"EMP Official",d:"الأخبار والتحديثات الرسمية لمنظومة EMP",i:"E",c:C.purple},{n:"Tech & Development",d:"التقنية والبرمجة وصناعة المنتجات",i:"T",c:C.blue},{n:"Creative Space",d:"التصميم والإبداع والأفكار الجديدة",i:"✦",c:"#B45BCB"}].map(x=><View style={s.channel} key={x.n}><Avatar initial={x.i} color={x.c}/><View style={{flex:1}}><Text style={s.chatName}>{x.n}</Text><Text style={s.lastMessage}>{x.d}</Text></View><Pressable style={s.follow}><Text style={s.followText}>متابعة</Text></Pressable></View>)}</ScrollView>}
 function AiScreen(){return <View style={[s.content,{flex:1}]}><View style={s.aiHero}><View style={s.aiOrb}><Ionicons name="sparkles" size={38} color="#fff"/></View><Text style={s.aiTitle}>EMP AI</Text><Text style={s.aiSub}>ذكاء يساعدك تصنع أكثر</Text><Text style={s.aiDescription}>اسأل، ابتكر، لخّص، وخطط لمشاريعك — كل ده من مساحة واحدة.</Text></View><View style={s.suggestions}><Text style={s.sectionTitle}>ابدأ بسؤال</Text>{["لخّص لي فكرة في 3 نقاط","ساعدني أكتب منشور مميز","اقترح أفكار لمشروعي"].map(t=><View style={s.suggestion} key={t}><Text style={s.suggestionText}>{t}</Text><Ionicons name="arrow-up" color={C.cyan} size={18}/></View>)}</View><View style={s.aiInput}><TextInput placeholder="اكتب رسالتك إلى EMP AI..." placeholderTextColor={C.muted} style={s.input}/><Pressable style={s.send}><Ionicons name="arrow-up" color="#fff" size={21}/></Pressable></View></View>}
 function Drawer({close,profile,onSignOut}:{close:()=>void;profile:{display_name:string;username:string;bio?:string}|null;onSignOut:()=>void}){return <View style={s.drawerWrap}><Pressable style={s.scrim} onPress={close}/><View style={s.drawer}><View style={s.drawerHero}><Brand/><View style={{height:20}}/><Avatar initial="Y" color={C.blue} size={62}/><Text style={s.drawerName}>{profile?.display_name || "EMP Space user"}</Text><Text style={s.muted}>@{profile?.username || "new_user"}</Text>{!!profile?.bio&&<Text style={[s.muted,{marginTop:6}]}>{profile.bio}</Text>}<Text style={s.balance}>🍎 0 تفاحة     ·     🪙 0 توكن</Text></View>{["ملفي الشخصي","تحدي البريميوم · 100 دعوة","إنشاء قناة جديدة","مصنع البوتات","المقتنيات الرقمية والمحفظة","الإعدادات والخصوصية"].map((x,i)=><Pressable style={s.drawerItem} key={x} onPress={close}><Ionicons name={(["person-outline","gift-outline","radio-outline","hardware-chip-outline","diamond-outline","settings-outline"] as const)[i]} size={21} color={C.cyan}/><Text style={s.drawerText}>{x}</Text><Ionicons name="chevron-back" size={17} color={C.muted}/></Pressable>)}<Pressable style={s.drawerItem} onPress={()=>{close();onSignOut();}}><Ionicons name="log-out-outline" size={21} color="#F87171"/><Text style={[s.drawerText,{color:"#F87171"}]}>تسجيل الخروج</Text></Pressable><Text style={s.drawerFooter}>EMP SPACE · YOUR DIGITAL UNIVERSE</Text></View></View>}
