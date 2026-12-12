@@ -108,17 +108,16 @@ export function ChatScreen() {
       <Pressable onPress={()=>{setSelected(null);setMessages([]);void loadThreads();}} style={{padding:8}}><Ionicons name="arrow-forward" size={23} color={palette.text}/></Pressable>
       <UserAvatar name={selected.title} />
       <View style={{flex:1}}><Text style={{color:palette.text,fontSize:15,fontWeight:"900"}}>{selected.title}</Text><Text style={{color:palette.cyan,fontSize:10}}>@{selected.username}</Text></View>
-      <Ionicons name="call-outline" size={20} color={palette.muted}/><Ionicons name="ellipsis-vertical" size={20} color={palette.muted}/>
+      
     </View>
     <ScrollView contentContainerStyle={{padding:15,gap:10,flexGrow:1,justifyContent:"flex-end"}}>
       {messages.length===0&&<Text style={{color:palette.muted,textAlign:"center",marginVertical:30}}>دي بداية محادثتكما. ابعت أول رسالة 👋</Text>}
       {messages.map(message=><View key={message.id} style={{alignSelf:message.sender_id===myId?"flex-start":"flex-end",maxWidth:"84%",backgroundColor:message.sender_id===myId?"#183D70":palette.panel,borderRadius:17,borderBottomRightRadius:message.sender_id===myId?5:17,borderBottomLeftRadius:message.sender_id===myId?17:5,paddingHorizontal:13,paddingVertical:10,borderWidth:1,borderColor:message.sender_id===myId?"#2D67B3":palette.line}}>
         <Text style={{color:palette.text,fontSize:14,lineHeight:21}}>{message.body}</Text>
-        <Text style={{color:"#A8B9D4",fontSize:9,textAlign:"right",marginTop:5}}>{new Date(message.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}  ✓✓</Text>
+        <Text style={{color:"#A8B9D4",fontSize:9,textAlign:"right",marginTop:5}}>{new Date(message.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</Text>
       </View>)}
     </ScrollView>
     <View style={{flexDirection:"row",alignItems:"flex-end",gap:9,padding:12,borderTopWidth:1,borderTopColor:palette.line}}>
-      <Pressable style={{width:42,height:42,borderRadius:21,backgroundColor:palette.panel2,alignItems:"center",justifyContent:"center"}}><Ionicons name="add" size={24} color={palette.cyan}/></Pressable>
       <TextInput value={draft} onChangeText={setDraft} placeholder="اكتب رسالة..." placeholderTextColor={palette.muted} multiline style={{flex:1,maxHeight:110,minHeight:42,borderRadius:18,backgroundColor:palette.panel,color:palette.text,paddingHorizontal:14,paddingVertical:10,textAlign:"right"}}/>
       <Pressable onPress={send} disabled={!draft.trim()||busy} style={{width:42,height:42,borderRadius:21,backgroundColor:palette.blue,alignItems:"center",justifyContent:"center",opacity:!draft.trim()||busy?0.5:1}}><Ionicons name="send" size={18} color="#fff"/></Pressable>
     </View>
