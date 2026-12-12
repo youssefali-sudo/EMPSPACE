@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "EMP Space",
+    "slug": "emp-space",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "empspace",
+    "android": {
+      "package": "com.empnetwork.empspace",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#080D1B"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
+  }
+}
