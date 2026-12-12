@@ -8,8 +8,10 @@ const ExpoSecureStoreAdapter = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+// Public client configuration for the dedicated EMP Space Supabase project.
+// Publishable keys are intended for client apps; database security must be enforced by RLS.
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "https://btzfxalpsbnyyxkufzll.supabase.co";
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "sb_publishable_UlCJNwn4yckueFOcOjAtfw_hAzzyjTj";
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
