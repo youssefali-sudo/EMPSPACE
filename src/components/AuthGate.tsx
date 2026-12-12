@@ -20,9 +20,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
-  const [otp, setOtp] = useState("");
-  const [pendingPhone, setPendingPhone] = useState("");
-  const [busy, setBusy] = useState(false);
+    const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return; }
@@ -77,21 +75,16 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     <KeyboardAvoidingView style={styles.center} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={styles.card}>
         <Text style={styles.logo}>EMP <Text style={{color:palette.cyan}}>SPACE</Text></Text>
-        <Text style={styles.title}>{pendingPhone ? "تأكيد رقم الهاتف" : mode === "login" ? "مرحبًا بعودتك" : "أنشئ حسابك"}</Text>
-        <Text style={styles.info}>مساحتك الرقمية المستقلة · حساب واحد لكل رقم هاتف</Text>
-        {pendingPhone ? <>
-          <Text style={styles.info}>أدخل رمز SMS المرسل إلى {pendingPhone}</Text>
-          <TextInput value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} placeholder="رمز التحقق من 6 أرقام" placeholderTextColor={palette.muted} style={styles.input}/>
-          <Pressable onPress={verifyPhone} disabled={busy} style={styles.primary}>{busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.primaryText}>تأكيد الرقم</Text>}</Pressable>
-          <Pressable onPress={() => {setPendingPhone("");setOtp("");}} style={styles.switch}><Text style={styles.switchText}>العودة</Text></Pressable>
-        </> : <>
+        <Text style={styles.title}>{mode === "login" ? "مرحبًا بعودتك" : "أنشئ حسابك"}</Text>
+        <Text style={styles.info}>مساحتك الرقمية المستقلة · رقم هاتف إلزامي · بدون رسائل مدفوعة</Text>
+        {<>
           {mode === "signup" && <>
             <TextInput value={displayName} onChangeText={setDisplayName} placeholder="الاسم الظاهر" placeholderTextColor={palette.muted} style={styles.input}/>
             <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" placeholder="اسم المستخدم بدون @" placeholderTextColor={palette.muted} style={styles.input}/>
           </>}
           <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="رقم الهاتف (مثال 01012345678)" placeholderTextColor={palette.muted} style={styles.input}/>
           <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="كلمة المرور (8 أحرف على الأقل)" placeholderTextColor={palette.muted} style={styles.input}/>
-          <Pressable onPress={submit} disabled={busy} style={styles.primary}>{busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.primaryText}>{mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب والتحقق من الرقم"}</Text>}</Pressable>
+          <Pressable onPress={submit} disabled={busy} style={styles.primary}>{busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.primaryText}>{mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}</Text>}</Pressable>
           <Pressable onPress={() => setMode(mode === "login" ? "signup" : "login")} style={styles.switch}><Text style={styles.switchText}>{mode === "login" ? "ليس لديك حساب؟ إنشاء حساب" : "لديك حساب بالفعل؟ تسجيل الدخول"}</Text></Pressable>
         </>}
       </View>
