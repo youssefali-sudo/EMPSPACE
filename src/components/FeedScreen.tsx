@@ -49,6 +49,17 @@ export function FeedScreen(){
   setComments(grouped);setLikes(l.data||[]);setReposts(r.data||[]);setStickers(s.data||[]);setReactionRows(rr.data||[]);setFollowing((f.data||[]).map(x=>x.followed_id));setLoading(false);
  },[]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  if(!supabase)return;
+  const live=supabase.channel("emp-space-live-feed")
+   .on("postgres_changes",{event:"*",schema:"public",table:"posts"},()=>{void load();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"post_comments"},()=>{void load();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"post_likes"},()=>{void load();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"post_reposts"},()=>{void load();})
+   .on("postgres_changes",{event:"*",schema:"public",table:"post_sticker_reactions"},()=>{void load();})
+   .subscribe();
+  return ()=>{void supabase?.removeChannel(live);};
+ },[load]);
 
  const publish=async()=>{const body=draft.trim();if(!body||!supabase||busy)return;setBusy(true);const {error}=await supabase.from("posts").insert({author_id:myId,body});setBusy(false);if(error){Alert.alert("تعذر النشر",error.message);return;}setDraft("");await load();};
  const toggleLike=async(postId:string)=>{if(!supabase)return;const has=likes.some(x=>x.post_id===postId&&x.user_id===myId);const result=has?await supabase.from("post_likes").delete().eq("post_id",postId).eq("user_id",myId):await supabase.from("post_likes").insert({post_id:postId,user_id:myId});if(result.error){Alert.alert("تعذر تنفيذ الإعجاب",result.error.message);return;}setLikes(rows=>has?rows.filter(x=>!(x.post_id===postId&&x.user_id===myId)):[...rows,{post_id:postId,user_id:myId}]);};
