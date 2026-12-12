@@ -28,9 +28,9 @@ begin
   values(new.id, desired_username, coalesce(nullif(new.raw_user_meta_data ->> 'display_name',''), 'EMP Space user'))
   on conflict (id) do nothing;
 
-  if new.phone is not null and new.phone <> '' then
+  if nullif(new.raw_user_meta_data ->> 'phone','') is not null then
     insert into public.user_contacts(user_id, phone)
-    values(new.id, new.phone)
+    values(new.id, new.raw_user_meta_data ->> 'phone')
     on conflict (user_id) do update set phone = excluded.phone;
   end if;
   return new;
