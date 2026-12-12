@@ -98,17 +98,3 @@ create policy "members update own membership" on public.conversation_members
   with check (user_id = auth.uid() and public.is_conversation_member(conversation_id));
 
 
--- Enable Supabase Realtime for newly inserted direct messages when the publication exists.
-do $$
-begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
-     and not exists (
-       select 1 from pg_publication_tables
-       where pubname = 'supabase_realtime'
-         and schemaname = 'public'
-         and tablename = 'messages'
-     ) then
-    alter publication supabase_realtime add table public.messages;
-  end if;
-end;
-$$;
