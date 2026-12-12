@@ -47,12 +47,14 @@ jobs:
           const fs = require('fs');
           const path = require('path');
           const root = path.join(process.cwd(), 'node_modules');
+          let changedCount = 0;
           function walk(dir) {
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
               if (entry.name === '.bin') continue;
               const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) walk(full);
-              else if (entry.name === 'expo-module.config.json') {
+              if (entry.isDirectory()) {
+                walk(full);
+              } else if (entry.name === 'expo-module.config.json' || entry.name === 'unimodule.json') {
                 const config = JSON.parse(fs.readFileSync(full, 'utf8'));
                 let packageDir = path.dirname(full);
                 let packageVersion = null;
@@ -62,21 +64,26 @@ jobs:
                     packageVersion = JSON.parse(fs.readFileSync(packageFile, 'utf8')).version || null;
                     break;
                   }
-                  packageDir = path.dirname(packageDir);
+                  const parent = path.dirname(packageDir);
+                  if (parent === packageDir) break;
+                  packageDir = parent;
                 }
-                let changed = false;
-                for (const project of config.projects || []) {
-                  if (project.publication && !project.publication.version && packageVersion) {
+                if (!packageVersion) continue;
+                const android = config.android || {};
+                const projects = [...(android.projects || []), android];
+                for (const project of projects) {
+                  if (project.publication && !project.publication.version) {
                     project.publication.version = packageVersion;
-                    changed = true;
-                    console.log('Filled missing publication version:', full, packageVersion);
+                    changedCount++;
+                    console.log('Filled publication version:', full, packageVersion);
                   }
                 }
-                if (changed) fs.writeFileSync(full, JSON.stringify(config, null, 2) + '\\n');
+                fs.writeFileSync(full, JSON.stringify(config, null, 2) + '\n');
               }
             }
           }
           walk(root);
+          console.log('Expo publication configs normalized:', changedCount);
           NODE
 
       - name: Build release APK
