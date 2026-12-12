@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../lib/supabase";
 
-const C={bg:"#080D1B",panel:"#111A2D",line:"#24324C",text:"#F4F7FF",muted:"#91A0BA",blue:"#3987FF",cyan:"#19D4E8",purple:"#8B5CF6"};
+const C={bg:"#080D1B",panel:"#111A2D",line:"#24324C",text:"#F4F7FF",muted:"#91A0BA",blue:"#3987FF",cyan:"#19D4E8",green:"#22C55E",purple:"#8B5CF6"};
 type Post={id:string;body:string;created_at:string;author_id:string;author_name:string;username:string};
 type Sticker={id:string;title:string;icon_name:string;accent:string;glow:string};
 type Reaction={post_id:string;user_id:string;reaction_id:string};
