@@ -88,14 +88,20 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare claimed_count integer;
+declare
+  claimed_count integer;
 begin
   if auth.uid() is null then
     raise exception 'Authentication required';
   end if;
-  insert into public.user_collectibles(user_id,collectible_id)
-  select auth.uid(), id from public.collectibles where is_starter = true
-  on conflict (user_id,collectible_id) do nothing;
+
+  insert into public.user_collectibles (user_id, collectible_id)
+  values
+    (auth.uid(), 'nova_core'),
+    (auth.uid(), 'blue_comet'),
+    (auth.uid(), 'royal_crest')
+  on conflict (user_id, collectible_id) do nothing;
+
   get diagnostics claimed_count = row_count;
   return claimed_count;
 end;
