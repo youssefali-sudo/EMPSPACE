@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "./src/lib/supabase";
 import { AuthGate } from "./src/components/AuthGate";
 import { ChatScreen } from "./src/components/ChatScreen";
+import { FeedScreen } from "./src/components/FeedScreen";
+import { ChannelsScreen } from "./src/components/ChannelsScreen";
 import { SafeAreaView, View, Text, TextInput, ScrollView, Pressable, StyleSheet, StatusBar } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -17,91 +19,6 @@ const chats = [
 function Brand(){return <View style={s.brand}><View style={s.brandMark}><Text style={s.brandE}>E</Text><View style={s.orbit}/></View><View><Text style={s.brandName}>EMP <Text style={{color:C.cyan}}>SPACE</Text></Text><Text style={s.brandSub}>YOUR DIGITAL UNIVERSE</Text></View></View>}
 function Avatar({initial,color,size=52}:{initial:string;color:string;size?:number}){return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:color,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#FFFFFF22"}}><Text style={{color:"#fff",fontSize:size*.38,fontWeight:"800"}}>{initial}</Text></View>}
 function Header({tab,onMenu}:{tab:Tab;onMenu:()=>void}){return <View style={s.header}><Pressable onPress={onMenu} style={s.iconBtn}><Ionicons name="menu" size={25} color={C.text}/></Pressable><View style={{flex:1,alignItems:"center"}}><Text style={s.headerTitle}>{tab==="EMP AI"?"EMP AI":tab==="Feed"?"الرئيسية":tab==="Channels"?"القنوات":tab==="Collectibles"?"المقتنيات":"المحادثات"}</Text><View style={s.secure}><View style={s.dot}/><Text style={s.secureText}>EMP SPACE</Text></View></View><Pressable style={s.iconBtn}><Ionicons name="search" size={22} color={C.text}/></Pressable></View>}
-function FeedScreen(){
-  const [posts,setPosts]=useState<Array<{id:string;body:string;created_at:string;author_id:string;author_name:string;username:string}>>([]);
-  const [draft,setDraft]=useState("");
-  const [loading,setLoading]=useState(true);
-  const [sending,setSending]=useState(false);
-  const [myUserId,setMyUserId]=useState<string|null>(null);
-  const [stickers,setStickers]=useState<Array<{id:string;title:string;icon_name:string;accent:string;glow:string}>>([]);
-  const [reactionRows,setReactionRows]=useState<Array<{post_id:string;user_id:string;reaction_id:string}>>([]);
-  const loadPosts=async()=>{
-    if(!supabase){setLoading(false);return;}
-    const {data:{user}}=await supabase.auth.getUser();
-    if(user)setMyUserId(user.id);
-    const [postResult,stickerResult,reactionResult]=await Promise.all([
-      supabase.from("posts").select("id,body,created_at,author_id").order("created_at",{ascending:false}).limit(50),
-      supabase.from("sticker_reactions").select("id,title,icon_name,accent,glow").order("sort_order"),
-      supabase.from("post_sticker_reactions").select("post_id,user_id,reaction_id")
-    ]);
-    if(postResult.error){setLoading(false);return;}
-    const ids=[...new Set((postResult.data||[]).map(p=>p.author_id))];
-    const {data:profiles}=ids.length?await supabase.from("profiles").select("id,display_name,username").in("id",ids):{data:[]};
-    const byId=new Map((profiles||[]).map(p=>[p.id,p]));
-    setPosts((postResult.data||[]).map(p=>({id:p.id,body:p.body,created_at:p.created_at,author_id:p.author_id,author_name:byId.get(p.author_id)?.display_name||"EMP Space user",username:byId.get(p.author_id)?.username||"user"})));
-    setStickers(stickerResult.data||[]);
-    setReactionRows(reactionResult.data||[]);
-    setLoading(false);
-  };
-  useEffect(()=>{void loadPosts();},[]);
-  const publish=async()=>{
-    const body=draft.trim();
-    if(!body||!supabase||sending)return;
-    setSending(true);
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user){setSending(false);return;}
-    const {error}=await supabase.from("posts").insert({author_id:user.id,body});
-    setSending(false);
-    if(error)return;
-    setDraft("");
-    await loadPosts();
-  };
-  const toggleSticker=async(postId:string,reactionId:string)=>{
-    if(!supabase||!myUserId)return;
-    const existing=reactionRows.find(r=>r.post_id===postId&&r.user_id===myUserId&&r.reaction_id===reactionId);
-    if(existing){
-      const {error}=await supabase.from("post_sticker_reactions").delete().eq("post_id",postId).eq("user_id",myUserId).eq("reaction_id",reactionId);
-      if(!error)setReactionRows(rows=>rows.filter(r=>!(r.post_id===postId&&r.user_id===myUserId&&r.reaction_id===reactionId)));
-    }else{
-      const {error}=await supabase.from("post_sticker_reactions").insert({post_id:postId,user_id:myUserId,reaction_id:reactionId});
-      if(!error)setReactionRows(rows=>[...rows,{post_id:postId,user_id:myUserId,reaction_id:reactionId}]);
-    }
-  };
-  return <ScrollView contentContainerStyle={s.content}>
-    <View style={s.composer}>
-      <Avatar initial="Y" color={C.blue} size={42}/>
-      <TextInput value={draft} onChangeText={setDraft} placeholder="إيه اللي حابب تشاركه؟" placeholderTextColor={C.muted} style={{flex:1,color:C.text,minHeight:42}} multiline/>
-      <Pressable onPress={publish} disabled={!draft.trim()||sending} style={{backgroundColor:C.blue,paddingHorizontal:13,paddingVertical:9,borderRadius:18,opacity:(!draft.trim()||sending)?0.5:1}}>
-        <Text style={{color:"#fff",fontSize:11,fontWeight:"800"}}>{sending?"...":"نشر"}</Text>
-      </Pressable>
-    </View>
-    {loading?<Text style={[s.muted,{textAlign:"center",padding:24}]}>جارٍ تحميل المنشورات...</Text>:posts.length===0?<Text style={[s.muted,{textAlign:"center",padding:24}]}>لسه مفيش منشورات. ابدأ أول منشور في EMP Space.</Text>:posts.map(post=><View style={s.post} key={post.id}>
-      <View style={s.postHead}>
-        <Avatar initial={(post.author_name||"E").slice(0,1)} color={post.author_id===myUserId?C.blue:C.purple} size={42}/>
-        <View style={{flex:1}}>
-          <Text style={s.chatName}>{post.author_name}</Text>
-          <Text style={s.muted}>@{post.username} · {new Date(post.created_at).toLocaleString()}</Text>
-        </View>
-        {post.author_id===myUserId&&<Text style={{color:C.cyan,fontSize:10}}>أنت</Text>}
-      </View>
-      <Text style={s.postText}>{post.body}</Text>
-      <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:15}}>
-        {stickers.map(sticker=>{
-          const count=reactionRows.filter(r=>r.post_id===post.id&&r.reaction_id===sticker.id).length;
-          const active=reactionRows.some(r=>r.post_id===post.id&&r.user_id===myUserId&&r.reaction_id===sticker.id);
-          return <Pressable key={sticker.id} onPress={()=>void toggleSticker(post.id,sticker.id)} style={{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:9,paddingVertical:7,borderRadius:18,borderWidth:1,borderColor:active?sticker.accent:"#334155",backgroundColor:active?sticker.glow+"33":"#0B1324"}}>
-            <View style={{width:24,height:24,borderRadius:12,alignItems:"center",justifyContent:"center",backgroundColor:sticker.accent+"22",shadowColor:sticker.glow,shadowOpacity:.8,shadowRadius:7,elevation:4}}>
-              <Ionicons name={sticker.icon_name as any} size={15} color={sticker.accent}/>
-            </View>
-            <Text style={{color:active?sticker.accent:C.muted,fontSize:10,fontWeight:"800"}}>{sticker.title}</Text>
-            <Text style={{color:C.text,fontSize:10,fontWeight:"900"}}>{count}</Text>
-          </Pressable>;
-        })}
-      </View>
-    </View>)}
-  </ScrollView>;
-}
-function ChannelsScreen(){return <ScrollView contentContainerStyle={s.content}><Text style={s.sectionTitle}>اكتشف القنوات</Text><Text style={[s.muted,{marginTop:6,marginBottom:18}]}>تابع المجتمعات والمحتوى اللي يهمك</Text>{[{n:"EMP Official",d:"الأخبار والتحديثات الرسمية لمنظومة EMP",i:"E",c:C.purple},{n:"Tech & Development",d:"التقنية والبرمجة وصناعة المنتجات",i:"T",c:C.blue},{n:"Creative Space",d:"التصميم والإبداع والأفكار الجديدة",i:"✦",c:"#B45BCB"}].map(x=><View style={s.channel} key={x.n}><Avatar initial={x.i} color={x.c}/><View style={{flex:1}}><Text style={s.chatName}>{x.n}</Text><Text style={s.lastMessage}>{x.d}</Text></View><Pressable style={s.follow}><Text style={s.followText}>متابعة</Text></Pressable></View>)}</ScrollView>}
 function CollectiblesScreen(){
  const [items,setItems]=useState<any[]>([]);
  const [owned,setOwned]=useState<string[]>([]);
