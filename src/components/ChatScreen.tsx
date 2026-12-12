@@ -63,6 +63,13 @@ export function ChatScreen() {
 
   useEffect(()=>{void loadThreads();},[loadThreads]);
   useEffect(()=>{
+    if(!supabase)return;
+    const inboxLive=supabase.channel("emp-space-inbox-live")
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{void loadThreads();})
+      .subscribe();
+    return ()=>{void supabase?.removeChannel(inboxLive);};
+  },[loadThreads]);
+  useEffect(()=>{
     if(!selected||!supabase)return;
     void loadMessages(selected.id);
     const channel=supabase.channel("emp-space-messages-"+selected.id)
