@@ -41,6 +41,44 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Normalize Expo module publication versions
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const root = path.join(process.cwd(), 'node_modules');
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.name === '.bin') continue;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(full);
+              else if (entry.name === 'expo-module.config.json') {
+                const config = JSON.parse(fs.readFileSync(full, 'utf8'));
+                let packageDir = path.dirname(full);
+                let packageVersion = null;
+                while (packageDir.startsWith(root)) {
+                  const packageFile = path.join(packageDir, 'package.json');
+                  if (fs.existsSync(packageFile)) {
+                    packageVersion = JSON.parse(fs.readFileSync(packageFile, 'utf8')).version || null;
+                    break;
+                  }
+                  packageDir = path.dirname(packageDir);
+                }
+                let changed = false;
+                for (const project of config.projects || []) {
+                  if (project.publication && !project.publication.version && packageVersion) {
+                    project.publication.version = packageVersion;
+                    changed = true;
+                    console.log('Filled missing publication version:', full, packageVersion);
+                  }
+                }
+                if (changed) fs.writeFileSync(full, JSON.stringify(config, null, 2) + '\\n');
+              }
+            }
+          }
+          walk(root);
+          NODE
+
       - name: Build release APK
         run: |
           cd android
