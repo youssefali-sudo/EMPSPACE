@@ -3,7 +3,7 @@ import {Alert,Pressable,ScrollView,Text,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import {supabase} from "../lib/supabase";
 
-const C={panel:"#111A2D",line:"#24324C",text:"#F4F7FF",muted:"#91A0BA",blue:"#3987FF",cyan:"#19D4E8",bg:"#080D1B"};
+const C={panel:"#111A2D",line:"#24324C",text:"#F4F7FF",muted:"#91A0BA",blue:"#3987FF",cyan:"#19D4E8",green:"#22C55E",bg:"#080D1B"};
 type Channel={id:string;owner_id:string;title:string;username:string|null;description:string;is_public:boolean};
 type Entry={id:string;body:string;author_id:string;created_at:string;author_name:string};
 export function ChannelsScreen(){
@@ -18,7 +18,6 @@ export function ChannelsScreen(){
    .subscribe();
   return ()=>{void supabase?.removeChannel(live);};
  },[selected?.id,loadEntries]);
- const loadEntries=async(channel:Channel)=>{if(!supabase)return;const {data,error}=await supabase.from("channel_posts").select("id,body,author_id,created_at").eq("channel_id",channel.id).order("created_at",{ascending:false}).limit(100);if(error){Alert.alert("تعذر تحميل القناة",error.message);return;}const ids=[...new Set((data||[]).map(x=>x.author_id))];const {data:profiles}=ids.length?await supabase.from("profiles").select("id,display_name").in("id",ids):{data:[]};const map=new Map((profiles||[]).map(x=>[x.id,x.display_name]));setEntries((data||[]).map(x=>({...x,author_name:map.get(x.author_id)||"EMP user"})));};
  const open=(channel:Channel)=>{setSelected(channel);void loadEntries(channel);};
  const join=async(channel:Channel)=>{if(!supabase)return;const has=joined.includes(channel.id);const result=has?await supabase.from("channel_members").delete().eq("channel_id",channel.id).eq("user_id",myId):await supabase.from("channel_members").insert({channel_id:channel.id,user_id:myId,role:"subscriber"});if(result.error){Alert.alert("تعذر تحديث الاشتراك",result.error.message);return;}setJoined(v=>has?v.filter(x=>x!==channel.id):[...v,channel.id]);};
  const create=async()=>{if(!supabase||!title.trim()||creating)return;setCreating(true);const {data,error}=await supabase.from("channels").insert({owner_id:myId,title:title.trim(),username:handle.trim()||null,description:description.trim(),is_public:true}).select("id,owner_id,title,username,description,is_public").single();setCreating(false);if(error){Alert.alert("تعذر إنشاء القناة",error.message);return;}setTitle("");setHandle("");setDescription("");setShowCreate(false);await load();if(data)open(data);};
